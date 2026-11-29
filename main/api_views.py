@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status
-from rest_framework.authentication import (
+from rest_framework.authentication import ( TokenAuthentication,
     SessionAuthentication,
 )
 from rest_framework.decorators import (
@@ -14,15 +14,14 @@ from rest_framework.permissions import (
 )
 from rest_framework.response import Response
 
-from main.models import Project, Experience
+from main.models import Project, Experience, Education
 from main.permissions import (
     IsPortfolioOwnerOrReadOnly, IsPortfolioOwnerOrEditorOrReadOnly,
 )
-from main.serializers import ProjectSerializer, ExperienceSerializer
+from main.serializers import ProjectSerializer, ExperienceSerializer, EducationSerializer
 
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
 @permission_classes([IsPortfolioOwnerOrReadOnly])
 def project_list(request):
     if request.method in ("GET", "HEAD"):
@@ -314,3 +313,65 @@ def experience_star(
     return Response(
         serializer.data
     )
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def api_logout(request):
+    if request.auth is not None:
+        request.auth.delete()
+
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+@api_view(["GET", "HEAD", "POST"])
+@authentication_classes([
+    TokenAuthentication,
+    SessionAuthentication,
+])
+@permission_classes([IsPortfolioOwnerOrReadOnly])
+def education_list(request):
+
+    if request.method in ("GET", "HEAD"):
+        educations = Education.objects.all().order_by(
+            "order",
+            "entry_year",
+        )
+
+        serializer = EducationSerializer(
+            educations,
+            many=True,
+        )
+
+        return Response(serializer.data)
+
+    serializer = EducationSerializer(
+        data=request.data,
+    )
+
+    serializer.is_valid(
+        raise_exception=True
+    )
+
+    serializer.save()
+
+    return Response(
+        serializer.data,
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["GET", "HEAD"])
+@authentication_classes([
+    TokenAuthentication,
+    SessionAuthentication,
+])
+@permission_classes([IsPortfolioOwnerOrReadOnly])
+def education_detail(request, education_id):
+
+    education = get_object_or_404(
+        Education,
+        pk=education_id,
+    )
+
+    serializer = EducationSerializer(education)
+
+    return Response(serializer.data)

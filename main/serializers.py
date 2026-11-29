@@ -180,3 +180,42 @@ class ExperienceSerializer(serializers.ModelSerializer):
             user.username
             for user in obj.starred_by.all()
         )
+
+class EducationSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Education
+
+        fields = [
+            "id",
+            "institution",
+            "level",
+            "entry_year",
+            "graduation_year",
+            "gpa",
+            "utbk_score",
+            "logo_path",
+            "experience_anchor",
+            "order",
+            "is_current",
+        ]
+
+        read_only_fields = ["id"]
+
+    def validate_institution(self, value):
+        value = strip_tags(value).strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Institution cannot be empty."
+            )
+
+        return value
+
+    def validate(self, data):
+        if data["graduation_year"] < data["entry_year"]:
+            raise serializers.ValidationError(
+                "Graduation year cannot be before entry year."
+            )
+
+        return data
